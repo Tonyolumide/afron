@@ -54,6 +54,26 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+## Investor demo seed
+
+With Postgres up and migrations applied:
+
+```bash
+python scripts/seed_demo.py
+# re-seed cleanly:
+python scripts/seed_demo.py --reset
+```
+
+Creates listed providers, completed settlements, NGN payouts, a flagged
+compliance item, and recomputes reputation — so the landing page stats and
+partner console trail look real.
+
+Then:
+
+1. `uvicorn app.main:app --reload`
+2. `cd frontend && npm run dev`
+3. Open http://localhost:5173 → login with any email → drill a transaction
+
 ## Tests
 
 ```bash

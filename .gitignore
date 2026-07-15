@@ -30,3 +30,7 @@ frontend/.env.local
 # OS / tooling
 Thumbs.db
 *.swp
+
+# Local demo DBs
+.demo_seed.db
+*.db
