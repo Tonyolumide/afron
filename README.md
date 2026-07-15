@@ -104,6 +104,26 @@ METHOD\nPATH\nTIMESTAMP\nSHA256(body)
 
 All config via env vars — see `.env.example`. Never commit secrets.
 
+## Deploy on Railway
+
+1. **New project** → Deploy from GitHub `Tonyolumide/afron` (API service).
+2. **Add PostgreSQL** plugin to the same project.
+3. On the **API service** → Variables:
+   - Reference Postgres `DATABASE_URL` (Railway variable reference / “Add variable” → from Postgres service).  
+     Afron rewrites `postgresql://` → `postgresql+asyncpg://` and enables SSL for remote hosts.
+   - `JWT_SECRET_KEY` = long random string  
+   - `APP_ENV` = `prod`  
+   - `APP_NAME` = `Afron`  
+   - Optional: `CORS_ORIGINS` = your frontend URL(s)  
+   - Optional Redis: add Redis plugin and set `REDIS_URL` (otherwise redis shows `skipped` — fine).
+4. **Start command** (if not using `railway.toml`):  
+   `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+5. Hit `/api/v1/health` — expect `"database":"ok"`, `"status":"ok"`.
+6. Seed demo data from your laptop (use Railway’s public DB URL):  
+   `DATABASE_URL=... python scripts/seed_demo.py`
+
+If health shows `"database":"error"`, the API service does not have a working `DATABASE_URL` (not linked, wrong service, or migrations never ran).
+
 ## Product name
 
 **Afron** — Africa + on-ramp. Tagline: *The agent-native compliance and settlement bridge for African markets.*

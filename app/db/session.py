@@ -24,12 +24,15 @@ def init_engine(settings: Settings | None = None) -> AsyncEngine:
         return _engine
 
     settings = settings or get_settings()
+    # Smaller pools on hosted single-instance deploys (Railway / Render).
+    pool_size = 2 if settings.is_prod else 5
+    max_overflow = 5 if settings.is_prod else 10
     _engine = create_async_engine(
         settings.database_url,
         echo=settings.database_echo,
         pool_pre_ping=True,
-        pool_size=5,
-        max_overflow=10,
+        pool_size=pool_size,
+        max_overflow=max_overflow,
     )
     _session_factory = async_sessionmaker(
         bind=_engine,
