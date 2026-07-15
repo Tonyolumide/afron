@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config, create_async_engine
 
 from app.core.config import get_settings
 from app.db.base import Base
-from app.db.url import engine_connect_args, normalize_database_url
+from app.core.db_url import engine_connect_args, normalize_database_url
 
 # Import all models so metadata is complete for autogenerate
 from app.models import (  # noqa: F401

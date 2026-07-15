@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.db.url import normalize_database_url
+from app.core.db_url import normalize_database_url
 
 
 class Settings(BaseSettings):

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import Settings, get_settings
-from app.db.url import database_host, engine_connect_args, should_use_ssl
+from app.core.db_url import database_host, engine_connect_args, should_use_ssl
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)

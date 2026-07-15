@@ -1,6 +1,6 @@
 """Railway / hosted DATABASE_URL normalization + SSL policy."""
 
-from app.db.url import (
+from app.core.db_url import (
     database_host,
     engine_connect_args,
     normalize_database_url,

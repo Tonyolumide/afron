@@ -25,7 +25,7 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings)
-    from app.db.url import database_host, should_use_ssl
+    from app.core.db_url import database_host, should_use_ssl
 
     logger.info(
         "startup",
