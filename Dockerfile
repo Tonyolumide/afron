@@ -17,9 +17,11 @@ RUN pip install --upgrade pip \
 COPY alembic.ini .
 COPY alembic ./alembic
 COPY app ./app
+COPY scripts ./scripts
 COPY pyproject.toml .
 
-EXPOSE 8000
+RUN chmod +x /app/scripts/entrypoint.sh
 
-# Migrations run via compose entrypoint / separate service when needed
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Railway injects PORT; entrypoint runs migrations then uvicorn
+EXPOSE 8000
+ENTRYPOINT ["/app/scripts/entrypoint.sh"]

@@ -106,23 +106,37 @@ All config via env vars — see `.env.example`. Never commit secrets.
 
 ## Deploy on Railway
 
-1. **New project** → Deploy from GitHub `Tonyolumide/afron` (API service).
-2. **Add PostgreSQL** plugin to the same project.
-3. On the **API service** → Variables:
-   - Reference Postgres `DATABASE_URL` (Railway variable reference / “Add variable” → from Postgres service).  
-     Afron rewrites `postgresql://` → `postgresql+asyncpg://` and enables SSL for remote hosts.
-   - `JWT_SECRET_KEY` = long random string  
-   - `APP_ENV` = `prod`  
-   - `APP_NAME` = `Afron`  
-   - Optional: `CORS_ORIGINS` = your frontend URL(s)  
-   - Optional Redis: add Redis plugin and set `REDIS_URL` (otherwise redis shows `skipped` — fine).
-4. **Start command** (if not using `railway.toml`):  
-   `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-5. Hit `/api/v1/health` — expect `"database":"ok"`, `"status":"ok"`.
-6. Seed demo data from your laptop (use Railway’s public DB URL):  
-   `DATABASE_URL=... python scripts/seed_demo.py`
+### Required layout
+- **Service:** API (this repo, Dockerfile)
+- **Plugin:** PostgreSQL in the **same** project
 
-If health shows `"database":"error"`, the API service does not have a working `DATABASE_URL` (not linked, wrong service, or migrations never ran).
+### Variables on the **API** service (not only on Postgres)
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | **Variable reference** from Postgres → `DATABASE_URL` (private network preferred) |
+| `JWT_SECRET_KEY` | Long random string |
+| `APP_ENV` | `prod` |
+| `APP_NAME` | `Afron` |
+| `CORS_ORIGINS` | Your frontend origin(s) |
+
+Afron auto-converts `postgresql://` → `postgresql+asyncpg://`.  
+SSL is enabled for **public** Railway proxies; **disabled** for `*.railway.internal` (private).
+
+### Start / health
+- Entrypoint runs `alembic upgrade head` then listens on **`$PORT`** (Railway requirement).
+- Health: `/api/v1/health` → `"database":"ok"`.
+
+### If the app crash-loops
+1. Deploy logs: search for `migrations failed` or `db_engine_init`.
+2. Confirm `DATABASE_URL` is on the **web/API service** (Shared Variables / reference).
+3. Prefer private URL (`postgres.railway.internal`) over public TCP proxy when both services are on Railway.
+4. Redeploy after latest `main` (SSL + PORT fixes).
+
+### Seed demo data
+Use the Postgres **public** URL from your laptop if needed:
+```bash
+DATABASE_URL=postgresql+asyncpg://... python scripts/seed_demo.py
+```
 
 ## Product name
 

@@ -25,8 +25,20 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings)
-    init_engine(settings)
-    logger.info("startup", env=settings.app_env, app=settings.app_name)
+    from app.db.url import database_host, should_use_ssl
+
+    logger.info(
+        "startup",
+        env=settings.app_env,
+        app=settings.app_name,
+        db_host=database_host(settings.database_url) or "MISSING",
+        db_ssl=should_use_ssl(settings.database_url),
+    )
+    try:
+        init_engine(settings)
+    except Exception:
+        logger.exception("db_engine_init_failed")
+        raise
 
     redis_client = None
     try:

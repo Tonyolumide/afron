@@ -2,48 +2,11 @@
 
 from functools import lru_cache
 from typing import Literal
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-def normalize_database_url(url: str) -> str:
-    """Make hosted Postgres URLs work with SQLAlchemy async + asyncpg.
-
-    Railway / Heroku / Neon often inject:
-      postgresql://...  or  postgres://...
-    We need:
-      postgresql+asyncpg://...
-    and SSL for non-local hosts.
-    """
-    if not url:
-        return url
-    raw = url.strip()
-
-    # Railway / standard Postgres schemes → asyncpg
-    if raw.startswith("postgres://"):
-        raw = "postgresql+asyncpg://" + raw[len("postgres://") :]
-    elif raw.startswith("postgresql://") and not raw.startswith("postgresql+"):
-        raw = "postgresql+asyncpg://" + raw[len("postgresql://") :]
-    elif raw.startswith("postgresql+psycopg2://"):
-        raw = "postgresql+asyncpg://" + raw[len("postgresql+psycopg2://") :]
-    elif raw.startswith("postgresql+psycopg://"):
-        raw = "postgresql+asyncpg://" + raw[len("postgresql+psycopg://") :]
-
-    parsed = urlparse(raw)
-    host = (parsed.hostname or "").lower()
-    is_local = host in {"localhost", "127.0.0.1", "postgres", ""}
-
-    # Ensure SSL for remote DBs (Railway public proxy requires it)
-    if not is_local and parsed.scheme.startswith("postgresql"):
-        q = dict(parse_qsl(parsed.query, keep_blank_values=True))
-        # asyncpg accepts ssl=true / require via query in many setups
-        if "ssl" not in q and "sslmode" not in q:
-            q["ssl"] = "require"
-        raw = urlunparse(parsed._replace(query=urlencode(q)))
-
-    return raw
+from app.db.url import normalize_database_url
 
 
 class Settings(BaseSettings):

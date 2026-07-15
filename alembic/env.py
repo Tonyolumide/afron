@@ -8,10 +8,11 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
-from sqlalchemy.ext.asyncio import async_engine_from_config
+from sqlalchemy.ext.asyncio import async_engine_from_config, create_async_engine
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.url import engine_connect_args, normalize_database_url
 
 # Import all models so metadata is complete for autogenerate
 from app.models import (  # noqa: F401
@@ -21,6 +22,7 @@ from app.models import (  # noqa: F401
     Provider,
     Transaction,
 )
+from app.models.ngn_payout import NgnPayout, NgnPayoutSource  # noqa: F401
 
 config = context.config
 
@@ -30,7 +32,9 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+db_url = normalize_database_url(settings.database_url)
+# Escape % for ConfigParser
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
@@ -62,10 +66,10 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     """Run migrations with an async engine (matches app runtime)."""
-    connectable = async_engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = create_async_engine(
+        db_url,
         poolclass=pool.NullPool,
+        connect_args=engine_connect_args(db_url),
     )
 
     async with connectable.connect() as connection:
