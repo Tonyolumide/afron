@@ -11,6 +11,7 @@ dockerfilePath = "Dockerfile"
 # Entrypoint handles alembic + $PORT (do not hardcode 8000)
 # Liveness only — full /health needs DB and returns 200 even when degraded
 healthcheckPath = "/api/v1/health/live"
-healthcheckTimeout = 30
+# Migrations run in entrypoint before uvicorn listens
+healthcheckTimeout = 120
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10

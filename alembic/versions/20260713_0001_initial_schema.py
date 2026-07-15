@@ -11,15 +11,15 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "20260713_0001"
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-# create_type=False: create explicitly below with checkfirst so re-runs /
-# partial DBs don't double-CREATE TYPE (asyncpg DuplicateObjectError).
-entity_status = sa.Enum(
+# Native PG enum: create once with checkfirst, never again via create_table.
+entity_status = postgresql.ENUM(
     "pending",
     "completed",
     "failed",
@@ -30,7 +30,21 @@ entity_status = sa.Enum(
 
 
 def upgrade() -> None:
-    entity_status.create(op.get_bind(), checkfirst=True)
+    bind = op.get_bind()
+    # Idempotent even if a previous failed run left the type behind
+    op.execute(
+        sa.text(
+            """
+            DO $$ BEGIN
+                CREATE TYPE entity_status AS ENUM
+                    ('pending', 'completed', 'failed', 'flagged');
+            EXCEPTION
+                WHEN duplicate_object THEN null;
+            END $$;
+            """
+        )
+    )
+    entity_status.create(bind, checkfirst=True)
 
     op.create_table(
         "agents",
