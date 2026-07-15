@@ -30,8 +30,8 @@ entity_status = postgresql.ENUM(
 
 
 def upgrade() -> None:
-    bind = op.get_bind()
-    # Idempotent even if a previous failed run left the type behind
+    # Create enum via raw SQL only. Avoid Enum.create()/create_table emitting
+    # a second CREATE TYPE (asyncpg checkfirst is unreliable mid-migration).
     op.execute(
         sa.text(
             """
@@ -44,7 +44,6 @@ def upgrade() -> None:
             """
         )
     )
-    entity_status.create(bind, checkfirst=True)
 
     op.create_table(
         "agents",

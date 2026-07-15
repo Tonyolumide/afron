@@ -11,11 +11,22 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "20260713_0004"
 down_revision: Union[str, None] = "20260713_0003"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
+
+# Reuse existing PG type from 0001 — do not emit CREATE TYPE again.
+entity_status = postgresql.ENUM(
+    "pending",
+    "completed",
+    "failed",
+    "flagged",
+    name="entity_status",
+    create_type=False,
+)
 
 
 def upgrade() -> None:
@@ -76,14 +87,7 @@ def upgrade() -> None:
         sa.Column("notes", sa.Text(), nullable=True),
         sa.Column(
             "status",
-            sa.Enum(
-                "pending",
-                "completed",
-                "failed",
-                "flagged",
-                name="entity_status",
-                create_type=False,
-            ),
+            entity_status,
             server_default="pending",
             nullable=False,
         ),
